@@ -1,0 +1,23 @@
+# ---- Build stage ----
+FROM node:18-alpine
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm install
+
+COPY . .
+
+# Vite bakes env vars in at build time, so accept it as a build arg
+ARG VITE_API_URL=http://localhost:5000
+ENV VITE_API_URL=$VITE_API_URL
+
+RUN npm run build
+
+# ---- Production stage ----
+FROM nginx:alpine
+COPY --from=0 /app/dist /usr/share/nginx/html
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]
